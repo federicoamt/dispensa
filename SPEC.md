@@ -100,7 +100,7 @@ Il foglio si può aprire e modificare anche a mano.
   - `ripristina` (id) → "Annulla": riporta il pezzo dallo `Storico` alla `Dispensa` (dalla versione 2 dello script)
   - `modifica` (ids dei pezzi della riga; facoltativi: nome, scadenza, quantita, categoria) → vedi MODIFICA (dalla versione 3)
   - `nome` (codice) → nome e categoria ricordati in `Prodotti`
-- Versione attuale dello script: **3** (la 2 ha aggiunto `ripristina`; la 3 `modifica` e le categorie). `configura` va rieseguita dopo l'aggiornamento alla 3: crea la scheda `Categorie` e la colonna `Categoria` (non tocca dati né chiave). Lo script restituisce la sua versione con `ping`.
+- Versione attuale dello script: **4** (la 2 ha aggiunto `ripristina`; la 3 `modifica` e le categorie; la 4 rende affidabile l'abbinamento con `Prodotti`: i codici si confrontano senza zeri iniziali e, se un codice compare su più righe, vale la prima categoria non vuota e le modifiche vanno su tutte le righe). `configura` va rieseguita dopo l'aggiornamento alla 3: crea la scheda `Categorie` e la colonna `Categoria` (non tocca dati né chiave). Lo script restituisce la sua versione con `ping`.
 - Date salvate come date vere (formato gg/mm/aaaa nel foglio); accetta anche date scritte a mano come testo "31/12/2026".
 
 ## Open Food Facts
@@ -123,7 +123,7 @@ Il foglio si può aprire e modificare anche a mano.
   - campo di testo per scrivere o "scansionare" (Scansiona testo di iOS) la data stampata. Il riconoscimento è già pronto e collaudato in `date.js` (funzione `Data.interpreta`).
 
 ## Dove siamo (per riprendere)
-- Ultima versione pubblicata: **17**. Script Google: **versione 3** (installata dall'utente).
+- Ultima versione pubblicata: **17**. Script Google: **versione 4** nel repository (l'utente deve installarla; aveva la 3). Corregge 2 prodotti mostrati "Senza categoria" pur avendola nel foglio.
 - Tappe 0–7 completate e provate sull'iPhone ("abbiamo aggiunto tutta la dispensa, funziona molto bene").
 - Tappa 9 (modifica) provata e funzionante. Tappa 10 (categorie) pubblicata, da provare.
 

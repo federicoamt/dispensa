@@ -8,12 +8,12 @@
  * La chiave segreta NON è scritta qui: viene creata dalla funzione "configura"
  * e conservata nelle proprietà dello script (visibili solo al proprietario).
  *
- * Versione script: 3
+ * Versione script: 4
  *
  * @OnlyCurrentDoc  (chiede a Google il permesso di usare SOLO questo foglio)
  */
 
-var VERSIONE_SCRIPT = 3;
+var VERSIONE_SCRIPT = 4;
 
 var FOGLI = {
   Dispensa: ['ID', 'CodiceBarre', 'Nome', 'Scadenza', 'DataEntrata'],
@@ -249,7 +249,7 @@ function azioneModifica(r) {
     if (!nuovoNome) return { ok: false, errore: 'nome_mancante' };
     if (nuovoNome !== nome) {
       for (var j = 0; j < dati.length; j++) {
-        if (pulisciCodice(dati[j][1]) === codice) foglio.getRange(j + 2, 3).setValue(nuovoNome);
+        if (chiaveCodice(dati[j][1]) === chiaveCodice(codice)) foglio.getRange(j + 2, 3).setValue(nuovoNome);
       }
       nome = nuovoNome;
     }
@@ -284,7 +284,7 @@ function azioneModifica(r) {
 
 /** Restituisce nome e categoria ricordati per un codice a barre (o vuoti). */
 function azioneNome(r) {
-  var p = prodottoDa(pulisciCodice(r.codice));
+  var p = prodottoDa(r.codice);
   return { ok: true, nome: p ? p.nome : '', categoria: p ? p.categoria : '' };
 }
 
@@ -309,15 +309,17 @@ function valoriDati(foglio) {
 
 function leggiDispensa() {
   // Categoria di ogni codice a barre, dalla scheda "Prodotti"
+  // (se un codice compare su più righe, vale la prima categoria non vuota)
   var categoriaDi = {};
   valoriDati(foglioDa('Prodotti')).forEach(function (riga) {
-    categoriaDi[pulisciCodice(riga[0])] = String(riga[2] === undefined ? '' : riga[2]).trim();
+    var k = chiaveCodice(riga[0]);
+    if (!categoriaDi[k]) categoriaDi[k] = String(riga[2] === undefined ? '' : riga[2]).trim();
   });
   return valoriDati(foglioDa('Dispensa'))
     .filter(function (riga) { return riga[1] !== '' || riga[2] !== ''; })
     .map(function (riga) {
       var p = rigaInOggetto(riga);
-      p.categoria = categoriaDi[p.codice] || '';
+      p.categoria = categoriaDi[chiaveCodice(p.codice)] || '';
       return p;
     })
     .sort(function (a, b) { return (a.scadenza || '9999').localeCompare(b.scadenza || '9999'); });
@@ -351,15 +353,24 @@ function confrontaPezzi(a, b) {
   return ea < eb ? -1 : ea > eb ? 1 : 0;
 }
 
-/** Riga della scheda "Prodotti" per quel codice: { riga (numero nel foglio), nome, categoria } o null. */
+/**
+ * Righe della scheda "Prodotti" per quel codice: { righe (numeri nel foglio), nome, categoria } o null.
+ * Di solito è una riga sola; se il codice compare più volte (es. scritto a mano nel foglio,
+ * o con/senza zeri iniziali) le considera tutte: nome e categoria sono i primi non vuoti.
+ */
 function prodottoDa(codice) {
+  var k = chiaveCodice(codice);
   var dati = valoriDati(foglioDa('Prodotti'));
+  var p = null;
   for (var i = 0; i < dati.length; i++) {
-    if (pulisciCodice(dati[i][0]) === codice) {
-      return { riga: i + 2, nome: String(dati[i][1] || ''), categoria: String(dati[i][2] === undefined ? '' : dati[i][2]).trim() };
-    }
+    if (chiaveCodice(dati[i][0]) !== k) continue;
+    var nome = String(dati[i][1] || ''), categoria = String(dati[i][2] === undefined ? '' : dati[i][2]).trim();
+    if (!p) p = { righe: [], nome: '', categoria: '', nomi: [], categorie: [] };
+    p.righe.push(i + 2); p.nomi.push(nome); p.categorie.push(categoria);
+    if (!p.nome) p.nome = nome;
+    if (!p.categoria) p.categoria = categoria;
   }
-  return null;
+  return p;
 }
 
 /** Ricorda nome e (se indicata, anche vuota) categoria di un codice a barre nella scheda "Prodotti". */
@@ -371,8 +382,19 @@ function ricordaProdotto(codice, nome, categoria) {
     foglio.appendRow([codice, nome, cat || '']);
     return;
   }
-  if (p.nome !== nome) foglio.getRange(p.riga, 2).setValue(nome);
-  if (cat !== undefined && cat !== p.categoria) foglio.getRange(p.riga, 3).setValue(cat);
+  // Aggiorna tutte le righe di quel codice, così restano d'accordo tra loro
+  p.righe.forEach(function (riga, i) {
+    if (p.nomi[i] !== nome) foglio.getRange(riga, 2).setValue(nome);
+    if (cat !== undefined && cat !== p.categorie[i]) foglio.getRange(riga, 3).setValue(cat);
+  });
+}
+
+/**
+ * Codice per i confronti: senza zeri iniziali, così lo stesso prodotto letto come
+ * UPC-A (12 cifre) o EAN-13 (13 cifre, con uno 0 davanti), o salvato come numero, combacia.
+ */
+function chiaveCodice(valore) {
+  return pulisciCodice(valore).replace(/^0+/, '');
 }
 
 function pulisciCodice(valore) {
