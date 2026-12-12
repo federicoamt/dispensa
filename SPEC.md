@@ -123,9 +123,9 @@ Il foglio si può aprire e modificare anche a mano.
   - campo di testo per scrivere o "scansionare" (Scansiona testo di iOS) la data stampata. Il riconoscimento è già pronto e collaudato in `date.js` (funzione `Data.interpreta`).
 
 ## Dove siamo (per riprendere)
-- Ultima versione pubblicata: **17**. Script Google: **versione 4** nel repository (l'utente deve installarla; aveva la 3). Corregge 2 prodotti mostrati "Senza categoria" pur avendola nel foglio.
+- Ultima versione pubblicata: **17**. Script Google: **versione 4** (installata dall'utente; ha risolto 2 prodotti mostrati "Senza categoria" pur avendola nel foglio).
 - Tappe 0–7 completate e provate sull'iPhone ("abbiamo aggiunto tutta la dispensa, funziona molto bene").
-- Tappa 9 (modifica) provata e funzionante. Tappa 10 (categorie) pubblicata, da provare.
+- Tappe 9 (modifica) e 10 (categorie) provate e funzionanti. Nuove richieste: da discutere con l'utente.
 
 ## Tappe
 | # | Tappa | Stato |
@@ -140,7 +140,7 @@ Il foglio si può aprire e modificare anche a mano.
 | 7 | Rifiniture: icona, schermata Home, "Versione N" e "Opzioni fotocamera" spostati in Impostazioni | fatto |
 | 8 | ~~Avvisi email di scadenza~~ | annullata: l'utente non la vuole |
 | 9 | Modifica di un prodotto toccando la riga (nome, scadenza, quantità, Togli) + script versione 3 | fatto |
-| 10 | Categorie (scheda `Categorie`, pulsanti in IN e Modifica, lista divisa in sezioni) | da provare su iPhone |
+| 10 | Categorie (scheda `Categorie`, pulsanti in IN e Modifica, lista divisa in sezioni) | fatto |
 
 ## Note tecniche
 - Lettura codici a barre: libreria **zxing-wasm** 3.1.6 (licenza MIT), salvata in `lib/` (file `.js` + motore `.wasm`). Formati letti: EAN-13, EAN-8, UPC-A, UPC-E (i codici dei prodotti al supermercato).
