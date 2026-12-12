@@ -8,18 +8,23 @@
  * La chiave segreta NON è scritta qui: viene creata dalla funzione "configura"
  * e conservata nelle proprietà dello script (visibili solo al proprietario).
  *
- * Versione script: 2
+ * Versione script: 3
  *
  * @OnlyCurrentDoc  (chiede a Google il permesso di usare SOLO questo foglio)
  */
 
-var VERSIONE_SCRIPT = 2;
+var VERSIONE_SCRIPT = 3;
 
 var FOGLI = {
   Dispensa: ['ID', 'CodiceBarre', 'Nome', 'Scadenza', 'DataEntrata'],
   Storico: ['ID', 'CodiceBarre', 'Nome', 'Scadenza', 'DataEntrata', 'DataUscita'],
-  Prodotti: ['CodiceBarre', 'Nome'],
+  Prodotti: ['CodiceBarre', 'Nome', 'Categoria'],
+  Categorie: ['Categoria'],
 };
+
+// Categorie iniziali: scritte nella scheda "Categorie" solo se è vuota.
+// Poi si cambiano direttamente nel foglio (una per riga; l'ordine è quello della lista nell'app).
+var CATEGORIE_INIZIALI = ['Frigo', 'Congelatore', 'Scatolame', 'Snack', 'Colazione', 'Altro'];
 
 // ============================================================
 // 1) CONFIGURAZIONE — da eseguire UNA volta a mano dall'editor
@@ -39,7 +44,7 @@ function configura() {
     foglio.setFrozenRows(1);
     // Codice a barre come testo (altrimenti diventa 8,00E+12 o perde gli zeri iniziali)
     var colCodice = intestazioni.indexOf('CodiceBarre') + 1;
-    foglio.getRange(2, colCodice, foglio.getMaxRows() - 1, 1).setNumberFormat('@');
+    if (colCodice > 0) foglio.getRange(2, colCodice, foglio.getMaxRows() - 1, 1).setNumberFormat('@');
     // Date in formato italiano
     intestazioni.forEach(function (titolo, i) {
       if (titolo.indexOf('Data') === 0 || titolo === 'Scadenza') {
@@ -47,6 +52,13 @@ function configura() {
       }
     });
   });
+  // Categorie iniziali, solo se la scheda è ancora vuota
+  var categorie = ss.getSheetByName('Categorie');
+  if (categorie.getLastRow() < 2) {
+    categorie.getRange(2, 1, CATEGORIE_INIZIALI.length, 1)
+      .setValues(CATEGORIE_INIZIALI.map(function (c) { return [c]; }));
+  }
+
   // Elimina il "Foglio1" vuoto creato da Google, se c'è
   ['Foglio1', 'Sheet1'].forEach(function (nome) {
     var f = ss.getSheetByName(nome);
@@ -111,6 +123,7 @@ function doPost(e) {
       aggiungi: azioneAggiungi,
       rimuovi: azioneRimuovi,
       ripristina: azioneRipristina,
+      modifica: azioneModifica,
       nome: azioneNome,
     };
     var azione = azioni[richiesta.azione];
@@ -130,10 +143,18 @@ function azionePing() {
 }
 
 function azioneLista() {
-  return { ok: true, prodotti: leggiDispensa() };
+  return rispostaConLista({});
 }
 
-/** Aggiunge "pezzi" righe uguali e ricorda il nome per quel codice a barre. */
+/** Aggiunge alla risposta la lista aggiornata dei prodotti e l'elenco delle categorie. */
+function rispostaConLista(risposta) {
+  risposta.ok = true;
+  risposta.prodotti = leggiDispensa();
+  risposta.categorie = leggiCategorie();
+  return risposta;
+}
+
+/** Aggiunge "pezzi" righe uguali e ricorda nome (e categoria, se indicata) per quel codice a barre. */
 function azioneAggiungi(r) {
   var codice = pulisciCodice(r.codice);
   var nome = String(r.nome || '').trim();
@@ -150,8 +171,8 @@ function azioneAggiungi(r) {
   }
   var foglio = foglioDa('Dispensa');
   foglio.getRange(foglio.getLastRow() + 1, 1, righe.length, righe[0].length).setValues(righe);
-  ricordaNome(codice, nome);
-  return { ok: true, aggiunti: pezzi, prodotti: leggiDispensa() };
+  ricordaProdotto(codice, nome, r.categoria);
+  return rispostaConLista({ aggiunti: pezzi });
 }
 
 /**
@@ -176,7 +197,7 @@ function azioneRimuovi(r) {
   var rimossa = dati[scelta];
   foglioDa('Storico').appendRow(rimossa.slice(0, 5).concat([oggiSenzaOra()]));
   foglio.deleteRow(scelta + 2); // +2: intestazione e conteggio da 1
-  return { ok: true, rimosso: rigaInOggetto(rimossa), prodotti: leggiDispensa() };
+  return rispostaConLista({ rimosso: rigaInOggetto(rimossa) });
 }
 
 /**
@@ -194,19 +215,77 @@ function azioneRipristina(r) {
     var dispensa = foglioDa('Dispensa');
     dispensa.getRange(dispensa.getLastRow() + 1, 1, 1, 5).setValues([riga]);
     storico.deleteRow(i + 2);
-    return { ok: true, ripristinato: rigaInOggetto(riga), prodotti: leggiDispensa() };
+    return rispostaConLista({ ripristinato: rigaInOggetto(riga) });
   }
   return { ok: false, errore: 'non_trovato' };
 }
 
-/** Restituisce il nome ricordato per un codice a barre (o vuoto). */
-function azioneNome(r) {
-  var codice = pulisciCodice(r.codice);
-  var dati = valoriDati(foglioDa('Prodotti'));
+/**
+ * Modifica una riga della lista (i pezzi indicati in "ids", tutti con lo stesso codice):
+ * - nome: cambia il nome a TUTTI i pezzi con quel codice e nella memoria "Prodotti";
+ * - scadenza: cambia la data ai pezzi indicati;
+ * - quantita: porta i pezzi indicati a quel numero, aggiungendo pezzi uguali (entrati oggi)
+ *   o cancellando quelli entrati per ultimi. È una CORREZIONE: i pezzi cancellati
+ *   non vanno nello Storico (per "consumato" c'è l'azione rimuovi). 0 = cancella la riga;
+ * - categoria: cambia la categoria del prodotto (scheda "Prodotti").
+ * I campi non indicati restano come sono.
+ */
+function azioneModifica(r) {
+  var ids = (r.ids || []).map(String);
+  var foglio = foglioDa('Dispensa');
+  var dati = valoriDati(foglio);
+  var trovati = []; // indici delle righe (da 0) dei pezzi indicati
   for (var i = 0; i < dati.length; i++) {
-    if (pulisciCodice(dati[i][0]) === codice) return { ok: true, nome: String(dati[i][1] || '') };
+    if (ids.indexOf(String(dati[i][0])) !== -1) trovati.push(i);
   }
-  return { ok: true, nome: '' };
+  if (!trovati.length) return { ok: false, errore: 'non_trovato' };
+
+  var codice = pulisciCodice(dati[trovati[0]][1]);
+  var nome = String(dati[trovati[0]][2]);
+  var scadenza = dati[trovati[0]][3];
+
+  if (r.nome !== undefined) {
+    var nuovoNome = String(r.nome || '').trim();
+    if (!nuovoNome) return { ok: false, errore: 'nome_mancante' };
+    if (nuovoNome !== nome) {
+      for (var j = 0; j < dati.length; j++) {
+        if (pulisciCodice(dati[j][1]) === codice) foglio.getRange(j + 2, 3).setValue(nuovoNome);
+      }
+      nome = nuovoNome;
+    }
+  }
+  if (r.scadenza !== undefined) {
+    var nuovaScadenza = daTestoAData(r.scadenza);
+    if (!nuovaScadenza) return { ok: false, errore: 'scadenza_non_valida' };
+    trovati.forEach(function (k) { foglio.getRange(k + 2, 4).setValue(nuovaScadenza); });
+    scadenza = nuovaScadenza;
+  }
+  ricordaProdotto(codice, nome, r.categoria);
+
+  if (r.quantita !== undefined) {
+    var voluti = Math.max(0, Math.min(50, parseInt(r.quantita, 10)));
+    if (isNaN(voluti)) return { ok: false, errore: 'quantita_non_valida' };
+    if (voluti > trovati.length) {
+      var oggi = oggiSenzaOra(), nuove = [];
+      for (var n = trovati.length; n < voluti; n++) nuove.push([nuovoId(), codice, nome, scadenza, oggi]);
+      foglio.getRange(foglio.getLastRow() + 1, 1, nuove.length, 5).setValues(nuove);
+    } else if (voluti < trovati.length) {
+      // Cancella quelli entrati per ultimi; dal basso verso l'alto per non spostare le righe
+      var daCancellare = trovati.slice().sort(function (a, b) {
+        var ea = daDataATesto(dati[a][4]), eb = daDataATesto(dati[b][4]);
+        return ea === eb ? b - a : (ea < eb ? 1 : -1);
+      }).slice(0, trovati.length - voluti);
+      daCancellare.sort(function (a, b) { return b - a; })
+        .forEach(function (k) { foglio.deleteRow(k + 2); });
+    }
+  }
+  return rispostaConLista({});
+}
+
+/** Restituisce nome e categoria ricordati per un codice a barre (o vuoti). */
+function azioneNome(r) {
+  var p = prodottoDa(pulisciCodice(r.codice));
+  return { ok: true, nome: p ? p.nome : '', categoria: p ? p.categoria : '' };
 }
 
 // ---------- Funzioni di aiuto ----------
@@ -229,10 +308,29 @@ function valoriDati(foglio) {
 }
 
 function leggiDispensa() {
+  // Categoria di ogni codice a barre, dalla scheda "Prodotti"
+  var categoriaDi = {};
+  valoriDati(foglioDa('Prodotti')).forEach(function (riga) {
+    categoriaDi[pulisciCodice(riga[0])] = String(riga[2] === undefined ? '' : riga[2]).trim();
+  });
   return valoriDati(foglioDa('Dispensa'))
     .filter(function (riga) { return riga[1] !== '' || riga[2] !== ''; })
-    .map(rigaInOggetto)
+    .map(function (riga) {
+      var p = rigaInOggetto(riga);
+      p.categoria = categoriaDi[p.codice] || '';
+      return p;
+    })
     .sort(function (a, b) { return (a.scadenza || '9999').localeCompare(b.scadenza || '9999'); });
+}
+
+/** Elenco delle categorie, nell'ordine della scheda "Categorie" (vuoto se la scheda manca). */
+function leggiCategorie() {
+  var foglio = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Categorie');
+  if (!foglio) return [];
+  var visti = {};
+  return valoriDati(foglio)
+    .map(function (riga) { return String(riga[0]).trim(); })
+    .filter(function (c) { return c && !visti[c] && (visti[c] = true); });
 }
 
 function rigaInOggetto(riga) {
@@ -253,16 +351,28 @@ function confrontaPezzi(a, b) {
   return ea < eb ? -1 : ea > eb ? 1 : 0;
 }
 
-function ricordaNome(codice, nome) {
-  var foglio = foglioDa('Prodotti');
-  var dati = valoriDati(foglio);
+/** Riga della scheda "Prodotti" per quel codice: { riga (numero nel foglio), nome, categoria } o null. */
+function prodottoDa(codice) {
+  var dati = valoriDati(foglioDa('Prodotti'));
   for (var i = 0; i < dati.length; i++) {
     if (pulisciCodice(dati[i][0]) === codice) {
-      if (String(dati[i][1]) !== nome) foglio.getRange(i + 2, 2).setValue(nome);
-      return;
+      return { riga: i + 2, nome: String(dati[i][1] || ''), categoria: String(dati[i][2] === undefined ? '' : dati[i][2]).trim() };
     }
   }
-  foglio.appendRow([codice, nome]);
+  return null;
+}
+
+/** Ricorda nome e (se indicata, anche vuota) categoria di un codice a barre nella scheda "Prodotti". */
+function ricordaProdotto(codice, nome, categoria) {
+  var foglio = foglioDa('Prodotti');
+  var p = prodottoDa(codice);
+  var cat = categoria === undefined || categoria === null ? undefined : String(categoria).trim();
+  if (!p) {
+    foglio.appendRow([codice, nome, cat || '']);
+    return;
+  }
+  if (p.nome !== nome) foglio.getRange(p.riga, 2).setValue(nome);
+  if (cat !== undefined && cat !== p.categoria) foglio.getRange(p.riga, 3).setValue(cat);
 }
 
 function pulisciCodice(valore) {

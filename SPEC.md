@@ -49,6 +49,22 @@ Nei riquadri: ← torna al passo precedente, ✕ o tocco sullo sfondo chiude.
 - Aggiornamento: all'apertura dell'app, quando si torna sull'app dopo averla lasciata in background (per vedere le modifiche dell'altro telefono), dopo ogni salvataggio, e con il pulsante "↻ Aggiorna".
 - L'ultima lista ricevuta resta in memoria nel telefono e compare subito all'apertura, mentre arriva quella aggiornata. Senza connessione resta visibile con un messaggio d'errore.
 
+### MODIFICA (tappa 9) — toccando una riga della lista
+- Si apre la schermata "Modifica prodotto" per quella riga (pezzi con stesso codice, nome e scadenza). Decisioni dell'utente:
+  - **Nome**: cambia per **tutti** i pezzi con quel codice a barre (anche con altre scadenze) e nella memoria dei nomi (`Prodotti`).
+  - **Scadenza**: con il selettore della data; cambia solo i pezzi di quella riga.
+  - **Quanti pezzi** −/+: è una **correzione** (es. errore di inserimento): i pezzi in più si aggiungono uguali (entrati oggi), quelli in meno si cancellano (gli ultimi entrati) **senza** passare dallo Storico. A 0 il pulsante diventa "Cancella dalla lista".
+  - **Togli 1 pezzo (consumato)**: come "− Togli" in basso: sposta nello Storico il pezzo entrato per primo, con "Annulla".
+- "Salva" manda allo script solo quello che è cambiato (azione `modifica`). Serve lo script versione 3.
+- **Categoria** (tappa 10): si potrà cambiare anche da qui.
+
+### CATEGORIE (tappa 10, da fare)
+- Elenco in una nuova scheda del foglio **`Categorie`** (una per riga; l'ordine è quello delle sezioni nella lista). Iniziali: Frigo, Congelatore, Scatolame (legumi, tonno, olive, capperi…), Snack (patatine, dolcetti…), Colazione, Altro. Si cambiano a mano dal foglio.
+- La categoria appartiene al **prodotto** (codice a barre), salvata nella colonna `Categoria` di `Prodotti`.
+- IN: riga di pulsanti con le categorie, già scelta se il prodotto è conosciuto. **Facoltativa**.
+- Modifica: la categoria si cambia dalla schermata Modifica.
+- LISTA divisa in **sezioni con il titolo della categoria** (opzione A), nell'ordine della scheda `Categorie`; dentro ogni sezione ordine per scadenza; sezioni vuote nascoste; i prodotti senza categoria in fondo in "Senza categoria".
+
 ### Impostazioni
 - Si aprono con ⚙️ in alto a destra (o toccando l'avviso giallo "Google Sheet non collegato").
 - Campi: indirizzo (URL) dello script Google e chiave segreta.
@@ -66,7 +82,8 @@ Nei riquadri: ← torna al passo precedente, ✕ o tocco sullo sfondo chiude.
 |---|---|
 | `Dispensa` | ID, CodiceBarre, Nome, Scadenza, DataEntrata |
 | `Storico` | ID, CodiceBarre, Nome, Scadenza, DataEntrata, DataUscita |
-| `Prodotti` | CodiceBarre, Nome |
+| `Prodotti` | CodiceBarre, Nome, Categoria |
+| `Categorie` | Categoria (una per riga; l'ordine conta) |
 
 Il foglio si può aprire e modificare anche a mano.
 
@@ -76,12 +93,13 @@ Il foglio si può aprire e modificare anche a mano.
 - Pubblicato come App web: "Esegui come: Me", "Chi ha accesso: Chiunque". Permessi limitati al solo foglio (`@OnlyCurrentDoc`).
 - L'app manda richieste POST (corpo JSON in `text/plain`) con `chiave` e `azione`:
   - `ping` → versione dello script e numero di pezzi
-  - `lista` → prodotti in dispensa ordinati per scadenza
-  - `aggiungi` (codice, nome, scadenza `AAAA-MM-GG`, pezzi) → una riga per pezzo; ricorda il nome in `Prodotti`
+  - `lista` → prodotti in dispensa ordinati per scadenza (ognuno con la sua `categoria`) e `categorie` (elenco della scheda `Categorie`). Anche le risposte di aggiungi/rimuovi/ripristina/modifica contengono `prodotti` e `categorie`.
+  - `aggiungi` (codice, nome, scadenza `AAAA-MM-GG`, pezzi, categoria facoltativa) → una riga per pezzo; ricorda nome (e categoria, se indicata) in `Prodotti`
   - `rimuovi` (codice, oppure id) → sposta in `Storico` il pezzo con quell'id (con il codice: quello con la scadenza più vicina)
   - `ripristina` (id) → "Annulla": riporta il pezzo dallo `Storico` alla `Dispensa` (dalla versione 2 dello script)
-  - `nome` (codice) → nome ricordato in `Prodotti`
-- Versione attuale dello script: **2** (la 2 ha aggiunto `ripristina`). Lo script restituisce la sua versione con `ping`.
+  - `modifica` (ids dei pezzi della riga; facoltativi: nome, scadenza, quantita, categoria) → vedi MODIFICA (dalla versione 3)
+  - `nome` (codice) → nome e categoria ricordati in `Prodotti`
+- Versione attuale dello script: **3** (la 2 ha aggiunto `ripristina`; la 3 `modifica` e le categorie). `configura` va rieseguita dopo l'aggiornamento alla 3: crea la scheda `Categorie` e la colonna `Categoria` (non tocca dati né chiave). Lo script restituisce la sua versione con `ping`.
 - Date salvate come date vere (formato gg/mm/aaaa nel foglio); accetta anche date scritte a mano come testo "31/12/2026".
 
 ## Open Food Facts
@@ -104,9 +122,9 @@ Il foglio si può aprire e modificare anche a mano.
   - campo di testo per scrivere o "scansionare" (Scansiona testo di iOS) la data stampata. Il riconoscimento è già pronto e collaudato in `date.js` (funzione `Data.interpreta`).
 
 ## Dove siamo (per riprendere)
-- Ultima versione pubblicata: **15**. Script Google: **versione 2** (installata dall'utente).
-- Tappe 0–6 completate e provate sull'iPhone; tappa 7 pubblicata, da provare.
-- Tappa 8 (email di avviso) annullata su richiesta dell'utente. Dopo la prova della tappa 7 il piano iniziale è completo: eventuali nuove richieste vanno discusse con l'utente.
+- Ultima versione pubblicata: **16**. Script Google: **versione 3** nel repository (l'utente deve installarla; prima aveva la 2).
+- Tappe 0–7 completate e provate sull'iPhone ("abbiamo aggiunto tutta la dispensa, funziona molto bene").
+- Tappa 9 (modifica toccando la riga) pubblicata, da provare. Poi tappa 10 (categorie): lo script versione 3 la supporta già.
 
 ## Tappe
 | # | Tappa | Stato |
@@ -118,8 +136,10 @@ Il foglio si può aprire e modificare anche a mano.
 | 4 | LISTA | fatto |
 | 5 | OUT | fatto |
 | 6 | Nome da Open Food Facts + memoria nomi (+ codice scritto a mano) | fatto |
-| 7 | Rifiniture: icona, schermata Home, "Versione N" e "Opzioni fotocamera" spostati in Impostazioni | da provare su iPhone |
+| 7 | Rifiniture: icona, schermata Home, "Versione N" e "Opzioni fotocamera" spostati in Impostazioni | fatto |
 | 8 | ~~Avvisi email di scadenza~~ | annullata: l'utente non la vuole |
+| 9 | Modifica di un prodotto toccando la riga (nome, scadenza, quantità, Togli) + script versione 3 | da provare su iPhone |
+| 10 | Categorie (scheda `Categorie`, pulsanti in IN e Modifica, lista divisa in sezioni) | da fare |
 
 ## Note tecniche
 - Lettura codici a barre: libreria **zxing-wasm** 3.1.6 (licenza MIT), salvata in `lib/` (file `.js` + motore `.wasm`). Formati letti: EAN-13, EAN-8, UPC-A, UPC-E (i codici dei prodotti al supermercato).

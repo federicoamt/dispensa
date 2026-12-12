@@ -269,15 +269,16 @@ form .nota { margin: 4px 0 0; color: var(--grigio); }
   color: var(--testo);
 }
 
-#pezzi-numero {
+.pezzi span {
   min-width: 2ch;
   text-align: center;
   font-size: 1.6rem;
   font-weight: 700;
 }
 
-#form-in .grande { margin-top: 12px; }
-#btn-salva { margin-top: 20px; }
+#form-in .grande, #form-modifica .grande { margin-top: 12px; }
+#btn-salva, #btn-mod-salva { margin-top: 20px; }
+#mod-pezzi-nota.attenzione { color: #c62828; font-weight: 600; }
 
 /* ---------- Pulsante "Scegli la data" ---------- */
 .scegli-data {
@@ -407,6 +408,10 @@ button.link {
   border-left: 6px solid var(--bordo);
   border-radius: 10px;
 }
+
+/* Le righe si toccano per modificarle */
+.prodotto { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.prodotto:active { opacity: 0.6; }
 
 .prodotto.scaduto   { background: var(--rosso-sfondo);     border-color: var(--rosso-bordo); }
 .prodotto.arancione { background: var(--arancione-sfondo); border-color: var(--arancione-bordo); }

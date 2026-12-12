@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Dispensa">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <header>
@@ -98,6 +98,32 @@
       <button id="btn-annulla-in" type="button" class="grande secondario">Annulla</button>
     </form>
 
+    <!-- Modifica di una riga della lista (si apre toccando il prodotto) -->
+    <form id="form-modifica" hidden autocomplete="off" novalidate>
+      <p class="titolo-passo">Modifica prodotto <span id="mod-codice" class="codice-piccolo"></span></p>
+
+      <label class="campo" for="mod-nome">Nome</label>
+      <input id="mod-nome" type="text" enterkeyhint="done">
+      <p class="nota">Il nome cambia per tutti i pezzi con questo codice a barre.</p>
+
+      <label class="campo">Scadenza</label>
+      <button type="button" id="mod-scegli-data" class="scegli-data scelta"></button>
+      <p id="mod-data-leggibile" class="data-leggibile"></p>
+
+      <label class="campo">Quanti pezzi</label>
+      <div class="pezzi">
+        <button type="button" id="mod-meno" aria-label="Uno in meno">−</button>
+        <span id="mod-numero">1</span>
+        <button type="button" id="mod-piu" aria-label="Uno in più">+</button>
+      </div>
+      <p id="mod-pezzi-nota" class="nota">Per correggere un errore. Se l'avete consumato, usate "Togli" qui sotto.</p>
+
+      <p id="mod-errore" class="messaggio errore"></p>
+      <button id="btn-mod-salva" type="submit" class="grande">Salva</button>
+      <button id="btn-mod-togli" type="button" class="grande out"><span class="segno">−</span> Togli 1 pezzo (consumato)</button>
+      <button id="btn-mod-annulla" type="button" class="grande secondario">Annulla</button>
+    </form>
+
   </main>
 
   <!-- ===== Schermata Impostazioni ===== -->
@@ -133,7 +159,7 @@
     </details>
 
     <!-- Versione dell'app (utile per controllare di avere l'ultima) -->
-    <p class="versione">Versione 15</p>
+    <p class="versione">Versione 16</p>
   </main>
 
   <!-- ===== Selettore della data (giorno → mese → anno) ===== -->
@@ -182,18 +208,18 @@
   </script>
 
   <!-- Lettore di codici a barre gratuito (zxing-wasm, licenza MIT).
-       Il "?v=15" obbliga il telefono a scaricare la versione nuova invece di usare quella in memoria. -->
-  <script src="lib/zxing-reader.js?v=15"></script>
-  <script src="date.js?v=15"></script>
-  <script src="scanner.js?v=15"></script>
-  <script src="selettore-data.js?v=15"></script>
-  <script src="finestra.js?v=15"></script>
+       Il "?v=16" obbliga il telefono a scaricare la versione nuova invece di usare quella in memoria. -->
+  <script src="lib/zxing-reader.js?v=16"></script>
+  <script src="date.js?v=16"></script>
+  <script src="scanner.js?v=16"></script>
+  <script src="selettore-data.js?v=16"></script>
+  <script src="finestra.js?v=16"></script>
   <!-- Collegamento al Google Sheet e schermata Impostazioni -->
-  <script src="impostazioni.js?v=15"></script>
+  <script src="impostazioni.js?v=16"></script>
   <!-- Lista dei prodotti -->
-  <script src="lista.js?v=15"></script>
+  <script src="lista.js?v=16"></script>
   <!-- Nomi dei prodotti da Open Food Facts -->
-  <script src="openfoodfacts.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="openfoodfacts.js?v=16"></script>
+  <script src="app.js?v=16"></script>
 </body>
 </html>

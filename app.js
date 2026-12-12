@@ -7,6 +7,7 @@ const el = (id) => document.getElementById(id);
 const sezioneHome = el('home');
 const sezioneScansione = el('scansione');
 const formIn = el('form-in');
+const formModifica = el('form-modifica');
 const elMessaggio = el('messaggio');
 
 const inCodice = el('in-codice');
@@ -30,11 +31,12 @@ function mostraMessaggio(testo, tipo) {
   elMessaggio.className = 'messaggio' + (tipo ? ' ' + tipo : '');
 }
 
-/** Mostra una sola parte della schermata principale: 'home', 'scansione' o 'in'. */
+/** Mostra una sola parte della schermata principale: 'home', 'scansione', 'in' o 'modifica'. */
 function mostra(parte) {
   sezioneHome.hidden = parte !== 'home';
   sezioneScansione.hidden = parte !== 'scansione';
   formIn.hidden = parte !== 'in';
+  formModifica.hidden = parte !== 'modifica';
   document.body.classList.toggle('con-barra', parte === 'home');
   window.scrollTo(0, 0);
 }
@@ -314,6 +316,113 @@ async function annullaOut() {
     }
   }
 }
+
+// ---------- MODIFICA: toccando una riga della lista ----------
+// La riga è un gruppo di pezzi uguali (stesso codice, nome e scadenza).
+const modifica = {
+  gruppo: null,
+  scadenza: '',
+  pezzi: 1,
+};
+const modNome = el('mod-nome');
+const modErrore = el('mod-errore');
+const btnModSalva = el('btn-mod-salva');
+const btnModScegliData = el('mod-scegli-data');
+const MAX_PEZZI_MODIFICA = 50;
+
+function apriModifica(gruppo) {
+  modifica.gruppo = gruppo;
+  modifica.pezzi = gruppo.ids.length;
+  el('mod-codice').textContent = gruppo.codice;
+  modNome.value = gruppo.nome;
+  modErrore.textContent = '';
+  impostaScadenzaModifica(gruppo.scadenza);
+  aggiornaPezziModifica();
+  btnModSalva.disabled = false;
+  mostraMessaggio('');
+  nascondiAnnulla();
+  mostra('modifica');
+}
+window.apriModifica = apriModifica;
+
+function impostaScadenzaModifica(testo) {
+  modifica.scadenza = testo;
+  btnModScegliData.textContent = testo ? '📅 ' + Data.breve(testo) + ' (cambia)' : '📅 Scegli la data';
+  const elLeggibile = el('mod-data-leggibile');
+  if (!testo) { elLeggibile.textContent = ''; return; }
+  const giorni = Data.giorniMancanti(testo);
+  elLeggibile.textContent = Data.leggibile(testo) + ' · ' + Data.distanza(testo);
+  elLeggibile.className = 'data-leggibile' + (giorni < 0 ? ' errore' : ' scelta');
+}
+
+function aggiornaPezziModifica() {
+  el('mod-numero').textContent = String(modifica.pezzi);
+  const nota = el('mod-pezzi-nota');
+  const zero = modifica.pezzi === 0;
+  nota.textContent = zero
+    ? 'Con 0 la riga viene cancellata (non va nello Storico): solo per errori di inserimento.'
+    : 'Per correggere un errore. Se l\'avete consumato, usate "Togli" qui sotto.';
+  nota.classList.toggle('attenzione', zero);
+  btnModSalva.textContent = zero ? 'Cancella dalla lista' : 'Salva';
+}
+
+btnModScegliData.addEventListener('click', () => SelettoreData.apri(impostaScadenzaModifica));
+el('mod-meno').addEventListener('click', () => {
+  modifica.pezzi = Math.max(0, modifica.pezzi - 1);
+  aggiornaPezziModifica();
+});
+el('mod-piu').addEventListener('click', () => {
+  modifica.pezzi = Math.min(MAX_PEZZI_MODIFICA, modifica.pezzi + 1);
+  aggiornaPezziModifica();
+});
+
+formModifica.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const g = modifica.gruppo;
+  const nome = modNome.value.trim();
+  if (!nome) {
+    modErrore.textContent = 'Scrivi il nome del prodotto.';
+    return modNome.focus();
+  }
+  // Mando allo script solo quello che è cambiato
+  const cambi = {};
+  if (nome !== g.nome) cambi.nome = nome;
+  if (modifica.scadenza !== g.scadenza) cambi.scadenza = modifica.scadenza;
+  if (modifica.pezzi !== g.ids.length) cambi.quantita = modifica.pezzi;
+  if (!Object.keys(cambi).length) {
+    mostra('home');
+    return;
+  }
+  modErrore.textContent = '';
+  btnModSalva.disabled = true;
+  btnModSalva.textContent = 'Salvo…';
+  try {
+    const r = await Collegamento.chiama('modifica', { ids: g.ids, ...cambi });
+    Lista.mostra(r.prodotti || []);
+    mostraMessaggio(modifica.pezzi === 0 ? '🗑 Cancellato dalla lista: ' + nome : '✅ Modificato: ' + nome, 'successo');
+    mostra('home');
+  } catch (err) {
+    if (err.codice === 'azione_sconosciuta') {
+      modErrore.textContent = 'Per modificare va prima aggiornato lo script Google alla versione 3.';
+    } else if (err.codice === 'non_trovato') {
+      mostraMessaggio('Questo prodotto era già stato cambiato o tolto (forse dall\'altro telefono). Ho aggiornato la lista.', 'errore');
+      mostra('home');
+      Lista.carica();
+    } else {
+      modErrore.textContent = '❌ Non salvato: ' + err.message;
+    }
+  } finally {
+    btnModSalva.disabled = false;
+    aggiornaPezziModifica();
+  }
+});
+
+// "Togli": come il − Togli in basso, toglie un pezzo (quello entrato per primo) e lo manda nello Storico
+el('btn-mod-togli').addEventListener('click', () => {
+  const pezzi = modifica.gruppo.tutti.slice().sort((a, b) => (a.entrata || '').localeCompare(b.entrata || ''));
+  togli(pezzi[0]);
+});
+el('btn-mod-annulla').addEventListener('click', () => mostra('home'));
 
 // ---------- Pulsanti ----------
 el('btn-in').addEventListener('click', iniziaIn);

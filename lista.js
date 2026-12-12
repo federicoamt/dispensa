@@ -1,5 +1,6 @@
 // Dispensa — LISTA dei prodotti in dispensa, ordinati per scadenza e colorati.
 // Uso: Lista.carica()  (scarica dal foglio)   Lista.mostra(prodotti)  (disegna una lista già ricevuta)
+// Toccando una riga si apre la modifica (apriModifica, in app.js).
 
 const Lista = (() => {
   // Soglie dei colori (giorni mancanti alla scadenza)
@@ -33,9 +34,12 @@ const Lista = (() => {
       const chiave = p.codice + '|' + p.nome + '|' + p.scadenza;
       if (indice[chiave] === undefined) {
         indice[chiave] = gruppi.length;
-        gruppi.push({ ...p, pezzi: 0 });
+        gruppi.push({ ...p, pezzi: 0, ids: [], tutti: [] });
       }
-      gruppi[indice[chiave]].pezzi++;
+      const g = gruppi[indice[chiave]];
+      g.pezzi++;
+      g.ids.push(p.id);
+      g.tutti.push(p);
     }
     // Prima chi scade prima; senza data in fondo; a parità, in ordine alfabetico
     return gruppi.sort((a, b) =>
@@ -82,6 +86,8 @@ const Lista = (() => {
       }
 
       li.append(sinistra, destra);
+      // Toccando la riga si apre la schermata "Modifica" (in app.js)
+      li.addEventListener('click', () => { if (window.apriModifica) window.apriModifica(g); });
       elLista.appendChild(li);
     }
 

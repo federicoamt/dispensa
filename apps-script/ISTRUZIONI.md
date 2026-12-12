@@ -63,6 +63,8 @@ Quando cambia `Codice.gs` (te lo dirò io):
 2. **Esegui il deployment → Gestisci deployment**.
 3. Clicca la **matita ✏️** (Modifica) sul deployment esistente.
 4. In **Versione** scegli **Nuova versione** → **Esegui il deployment**.
+5. Se le istruzioni dell'aggiornamento lo dicono (es. versione 3), riesegui anche **`configura`**:
+   aggiunge le schede/colonne nuove, senza toccare i dati e senza cambiare la chiave.
 
 Così l'URL **resta lo stesso** e non devi cambiare niente sui telefoni.
 (Non usare "Nuovo deployment": creerebbe un URL diverso.)
