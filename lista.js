@@ -1,12 +1,15 @@
 // Dispensa — LISTA dei prodotti in dispensa, ordinati per scadenza e colorati.
 // Uso: Lista.carica()  (scarica dal foglio)   Lista.mostra(prodotti)  (disegna una lista già ricevuta)
 // Toccando una riga si apre la modifica (apriModifica, in app.js).
+// La lista è divisa in sezioni per categoria (ordine della scheda "Categorie"), "Senza categoria" in fondo.
 
 const Lista = (() => {
   // Soglie dei colori (giorni mancanti alla scadenza)
   const SOGLIA_ARANCIONE = 3; // da oggi a 3 giorni
   const SOGLIA_GIALLO = 7;    // da 4 a 7 giorni
   const MEMORIA = 'ultimaLista';
+  const MEMORIA_CATEGORIE = 'ultimeCategorie';
+  const SENZA_CATEGORIA = 'Senza categoria';
 
   const elLista = document.getElementById('lista-prodotti');
   const elTitolo = document.getElementById('lista-titolo');
@@ -16,6 +19,7 @@ const Lista = (() => {
 
   let inCaricamento = false;
   let ultimi = []; // gli ultimi prodotti mostrati (servono a OUT)
+  let categorie = []; // elenco delle categorie (scheda "Categorie" del foglio)
 
   /** 'scaduto' | 'arancione' | 'giallo' | '' */
   function livello(giorni) {
@@ -46,49 +50,87 @@ const Lista = (() => {
       (a.scadenza || '9999').localeCompare(b.scadenza || '9999') || a.nome.localeCompare(b.nome, 'it'));
   }
 
-  function mostra(prodotti) {
+  /**
+   * Divide le righe in sezioni: prima le categorie nell'ordine del foglio, poi eventuali
+   * categorie non più in elenco, infine "Senza categoria". Le sezioni vuote non compaiono.
+   */
+  function sezioni(gruppi) {
+    const perCategoria = {};
+    for (const g of gruppi) {
+      const c = g.categoria || '';
+      (perCategoria[c] = perCategoria[c] || []).push(g);
+    }
+    const ordine = categorie.filter((c) => perCategoria[c]);
+    for (const c of Object.keys(perCategoria)) {
+      if (c && ordine.indexOf(c) === -1) ordine.push(c);
+    }
+    const risultato = ordine.map((c) => ({ titolo: c, gruppi: perCategoria[c] }));
+    if (perCategoria['']) risultato.push({ titolo: SENZA_CATEGORIA, gruppi: perCategoria[''] });
+    return risultato;
+  }
+
+  /** Disegna la lista. "nuoveCategorie" arriva dallo script (se manca resta l'elenco già noto). */
+  function mostra(prodotti, nuoveCategorie) {
     ultimi = prodotti;
+    if (Array.isArray(nuoveCategorie)) categorie = nuoveCategorie;
     salvaInMemoria(prodotti);
     const gruppi = raggruppa(prodotti);
     elLista.innerHTML = '';
 
+    // Titoli delle sezioni solo se almeno un prodotto ha una categoria
+    const conTitoli = gruppi.some((g) => g.categoria);
+    const elenco = conTitoli ? sezioni(gruppi) : [{ titolo: '', gruppi }];
+
     const conteggi = { scaduto: 0, arancione: 0, giallo: 0 };
-    for (const g of gruppi) {
-      const giorni = Data.giorniMancanti(g.scadenza);
-      const liv = livello(giorni);
-      if (liv) conteggi[liv] += g.pezzi;
-
-      const li = document.createElement('li');
-      li.className = 'prodotto' + (liv ? ' ' + liv : '');
-
-      const sinistra = document.createElement('div');
-      sinistra.className = 'prodotto-nome';
-      sinistra.textContent = g.nome || '(senza nome)';
-      if (g.pezzi > 1) {
-        const quanti = document.createElement('span');
-        quanti.className = 'quanti';
-        quanti.textContent = '×' + g.pezzi;
-        sinistra.appendChild(quanti);
+    for (const sezione of elenco) {
+      if (sezione.titolo) {
+        const titolo = document.createElement('li');
+        titolo.className = 'sezione';
+        titolo.textContent = sezione.titolo;
+        const quanti = sezione.gruppi.reduce((n, g) => n + g.pezzi, 0);
+        const numero = document.createElement('span');
+        numero.className = 'sezione-numero';
+        numero.textContent = String(quanti);
+        titolo.appendChild(numero);
+        elLista.appendChild(titolo);
       }
+      for (const g of sezione.gruppi) {
+        const giorni = Data.giorniMancanti(g.scadenza);
+        const liv = livello(giorni);
+        if (liv) conteggi[liv] += g.pezzi;
 
-      const destra = document.createElement('div');
-      destra.className = 'prodotto-data';
-      const data = document.createElement('span');
-      data.className = 'data';
-      data.textContent = g.scadenza ? Data.breve(g.scadenza) : 'senza data';
-      destra.appendChild(data);
-      // "tra 2 giorni", "scaduto da…": solo per le righe colorate (scadute o in scadenza)
-      if (liv) {
-        const distanza = document.createElement('span');
-        distanza.className = 'distanza';
-        distanza.textContent = Data.distanza(g.scadenza);
-        destra.appendChild(distanza);
+        const li = document.createElement('li');
+        li.className = 'prodotto' + (liv ? ' ' + liv : '');
+
+        const sinistra = document.createElement('div');
+        sinistra.className = 'prodotto-nome';
+        sinistra.textContent = g.nome || '(senza nome)';
+        if (g.pezzi > 1) {
+          const quanti = document.createElement('span');
+          quanti.className = 'quanti';
+          quanti.textContent = '×' + g.pezzi;
+          sinistra.appendChild(quanti);
+        }
+
+        const destra = document.createElement('div');
+        destra.className = 'prodotto-data';
+        const data = document.createElement('span');
+        data.className = 'data';
+        data.textContent = g.scadenza ? Data.breve(g.scadenza) : 'senza data';
+        destra.appendChild(data);
+        // "tra 2 giorni", "scaduto da…": solo per le righe colorate (scadute o in scadenza)
+        if (liv) {
+          const distanza = document.createElement('span');
+          distanza.className = 'distanza';
+          distanza.textContent = Data.distanza(g.scadenza);
+          destra.appendChild(distanza);
+        }
+
+        li.append(sinistra, destra);
+        // Toccando la riga si apre la schermata "Modifica" (in app.js)
+        li.addEventListener('click', () => { if (window.apriModifica) window.apriModifica(g); });
+        elLista.appendChild(li);
       }
-
-      li.append(sinistra, destra);
-      // Toccando la riga si apre la schermata "Modifica" (in app.js)
-      li.addEventListener('click', () => { if (window.apriModifica) window.apriModifica(g); });
-      elLista.appendChild(li);
     }
 
     const totale = prodotti.length;
@@ -130,7 +172,7 @@ const Lista = (() => {
     try {
       const r = await Collegamento.chiama('lista');
       stato('');
-      mostra(r.prodotti || []);
+      mostra(r.prodotti || [], r.categorie);
     } catch (err) {
       stato('❌ Lista non aggiornata: ' + err.message, true);
     } finally {
@@ -140,7 +182,10 @@ const Lista = (() => {
   }
 
   function salvaInMemoria(prodotti) {
-    try { localStorage.setItem(MEMORIA, JSON.stringify(prodotti)); } catch (e) { /* ignora */ }
+    try {
+      localStorage.setItem(MEMORIA, JSON.stringify(prodotti));
+      localStorage.setItem(MEMORIA_CATEGORIE, JSON.stringify(categorie));
+    } catch (e) { /* ignora */ }
   }
 
   /** Mostra subito l'ultima lista salvata nel telefono (se c'è), senza aspettare Google. */
@@ -148,11 +193,12 @@ const Lista = (() => {
     if (!Collegamento.eConfigurato()) return;
     try {
       const salvata = JSON.parse(localStorage.getItem(MEMORIA) || 'null');
-      if (Array.isArray(salvata)) mostra(salvata);
+      const salvateCategorie = JSON.parse(localStorage.getItem(MEMORIA_CATEGORIE) || 'null');
+      if (Array.isArray(salvata)) mostra(salvata, salvateCategorie);
     } catch (e) { /* ignora */ }
   }
 
   btnAggiorna.addEventListener('click', carica);
 
-  return { carica, mostra, mostraDallaMemoria, livello, raggruppa, prodotti: () => ultimi };
+  return { carica, mostra, mostraDallaMemoria, livello, raggruppa, prodotti: () => ultimi, categorie: () => categorie };
 })();

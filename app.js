@@ -24,7 +24,39 @@ const modulo = {
   codice: '',
   scadenza: '', // "AAAA-MM-GG"
   pezzi: 1,
+  categoria: '',
+  categoriaNota: false, // true se la categoria è affidabile (letta dal foglio o scelta a mano)
 };
+
+/**
+ * Disegna i pulsanti delle categorie dentro "contenitore". Uno solo alla volta è scelto;
+ * toccando quello già scelto lo si toglie (categoria facoltativa).
+ * Se nel foglio non ci sono categorie, il riquadro resta nascosto.
+ */
+function disegnaCategorie(contenitore, scelta, quandoCambia) {
+  const elenco = Lista.categorie().slice();
+  if (scelta && elenco.indexOf(scelta) === -1) elenco.push(scelta); // categoria non più in elenco
+  contenitore.innerHTML = '';
+  const blocco = contenitore.closest('.blocco-categoria');
+  if (blocco) blocco.hidden = elenco.length === 0;
+  for (const nome of elenco) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = nome;
+    b.className = 'categoria' + (nome === scelta ? ' scelta' : '');
+    b.addEventListener('click', () => {
+      const nuova = nome === scelta ? '' : nome;
+      quandoCambia(nuova);
+      disegnaCategorie(contenitore, nuova, quandoCambia);
+    });
+    contenitore.appendChild(b);
+  }
+}
+
+function sceltaCategoriaIn(categoria) {
+  modulo.categoria = categoria;
+  modulo.categoriaNota = true;
+}
 
 function mostraMessaggio(testo, tipo) {
   elMessaggio.textContent = testo;
@@ -66,6 +98,9 @@ function iniziaIn() {
 function apriModuloIn(codice) {
   modulo.codice = codice;
   modulo.pezzi = 1;
+  modulo.categoria = '';
+  modulo.categoriaNota = false;
+  disegnaCategorie(el('in-categorie'), '', sceltaCategoriaIn);
   inCodice.textContent = codice;
   inNome.value = '';
   inErrore.textContent = '';
@@ -87,7 +122,14 @@ async function cercaNome(codice) {
   let ricordato = '';
   let erroreFoglio = '';
   try {
-    ricordato = (await Collegamento.chiama('nome', { codice })).nome || '';
+    const r = await Collegamento.chiama('nome', { codice });
+    ricordato = r.nome || '';
+    // Categoria ricordata: la preseleziono (se nel frattempo non ne è stata scelta una a mano)
+    if (modulo.codice === codice && !modulo.categoriaNota && r.categoria !== undefined) {
+      modulo.categoria = r.categoria || '';
+      modulo.categoriaNota = true;
+      disegnaCategorie(el('in-categorie'), modulo.categoria, sceltaCategoriaIn);
+    }
   } catch (err) {
     erroreFoglio = err.message;
   }
@@ -159,15 +201,13 @@ formIn.addEventListener('submit', async (e) => {
   btnSalva.disabled = true;
   btnSalva.textContent = 'Salvo…';
   try {
-    const r = await Collegamento.chiama('aggiungi', {
-      codice: modulo.codice,
-      nome,
-      scadenza: modulo.scadenza,
-      pezzi: modulo.pezzi,
-    });
+    const dati = { codice: modulo.codice, nome, scadenza: modulo.scadenza, pezzi: modulo.pezzi };
+    // La categoria si manda solo se è affidabile: così non si cancella per sbaglio quella già salvata
+    if (modulo.categoriaNota) dati.categoria = modulo.categoria;
+    const r = await Collegamento.chiama('aggiungi', dati);
     const quanti = modulo.pezzi > 1 ? ' ×' + modulo.pezzi : '';
     mostraMessaggio('✅ Salvato: ' + nome + quanti + ' (scade il ' + Data.breve(modulo.scadenza) + ')', 'successo');
-    Lista.mostra(r.prodotti || []); // lo script restituisce già la lista aggiornata
+    Lista.mostra(r.prodotti || [], r.categorie); // lo script restituisce già la lista aggiornata
     mostra('home');
   } catch (err) {
     inErrore.textContent = '❌ Non salvato: ' + err.message;
@@ -278,7 +318,7 @@ async function togli(pezzo) {
   mostraMessaggio('Tolgo ' + pezzo.nome + '…');
   try {
     const r = await Collegamento.chiama('rimuovi', { id: pezzo.id });
-    Lista.mostra(r.prodotti || []);
+    Lista.mostra(r.prodotti || [], r.categorie);
     const scadeva = r.rimosso.scadenza ? ' (scadeva il ' + Data.breve(r.rimosso.scadenza) + ')' : '';
     mostraMessaggio('✅ Tolto: ' + r.rimosso.nome + scadeva, 'successo');
     ultimoTolto = r.rimosso;
@@ -306,7 +346,7 @@ async function annullaOut() {
   mostraMessaggio('Rimetto ' + pezzo.nome + ' in dispensa…');
   try {
     const r = await Collegamento.chiama('ripristina', { id: pezzo.id });
-    Lista.mostra(r.prodotti || []);
+    Lista.mostra(r.prodotti || [], r.categorie);
     mostraMessaggio('↩︎ Rimesso in dispensa: ' + pezzo.nome, 'successo');
   } catch (err) {
     if (err.codice === 'azione_sconosciuta') {
@@ -323,6 +363,7 @@ const modifica = {
   gruppo: null,
   scadenza: '',
   pezzi: 1,
+  categoria: '',
 };
 const modNome = el('mod-nome');
 const modErrore = el('mod-errore');
@@ -338,6 +379,8 @@ function apriModifica(gruppo) {
   modErrore.textContent = '';
   impostaScadenzaModifica(gruppo.scadenza);
   aggiornaPezziModifica();
+  modifica.categoria = gruppo.categoria || '';
+  disegnaCategorie(el('mod-categorie'), modifica.categoria, (c) => { modifica.categoria = c; });
   btnModSalva.disabled = false;
   mostraMessaggio('');
   nascondiAnnulla();
@@ -389,6 +432,7 @@ formModifica.addEventListener('submit', async (e) => {
   if (nome !== g.nome) cambi.nome = nome;
   if (modifica.scadenza !== g.scadenza) cambi.scadenza = modifica.scadenza;
   if (modifica.pezzi !== g.ids.length) cambi.quantita = modifica.pezzi;
+  if (modifica.categoria !== (g.categoria || '')) cambi.categoria = modifica.categoria;
   if (!Object.keys(cambi).length) {
     mostra('home');
     return;
@@ -398,7 +442,7 @@ formModifica.addEventListener('submit', async (e) => {
   btnModSalva.textContent = 'Salvo…';
   try {
     const r = await Collegamento.chiama('modifica', { ids: g.ids, ...cambi });
-    Lista.mostra(r.prodotti || []);
+    Lista.mostra(r.prodotti || [], r.categorie);
     mostraMessaggio(modifica.pezzi === 0 ? '🗑 Cancellato dalla lista: ' + nome : '✅ Modificato: ' + nome, 'successo');
     mostra('home');
   } catch (err) {

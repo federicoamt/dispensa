@@ -56,14 +56,15 @@ Nei riquadri: ← torna al passo precedente, ✕ o tocco sullo sfondo chiude.
   - **Quanti pezzi** −/+: è una **correzione** (es. errore di inserimento): i pezzi in più si aggiungono uguali (entrati oggi), quelli in meno si cancellano (gli ultimi entrati) **senza** passare dallo Storico. A 0 il pulsante diventa "Cancella dalla lista".
   - **Togli 1 pezzo (consumato)**: come "− Togli" in basso: sposta nello Storico il pezzo entrato per primo, con "Annulla".
 - "Salva" manda allo script solo quello che è cambiato (azione `modifica`). Serve lo script versione 3.
-- **Categoria** (tappa 10): si potrà cambiare anche da qui.
+- **Categoria**: pulsanti come in IN; vale per tutti i pezzi con quel codice.
 
-### CATEGORIE (tappa 10, da fare)
+### CATEGORIE (tappa 10)
 - Elenco in una nuova scheda del foglio **`Categorie`** (una per riga; l'ordine è quello delle sezioni nella lista). Iniziali: Frigo, Congelatore, Scatolame (legumi, tonno, olive, capperi…), Snack (patatine, dolcetti…), Colazione, Altro. Si cambiano a mano dal foglio.
 - La categoria appartiene al **prodotto** (codice a barre), salvata nella colonna `Categoria` di `Prodotti`.
-- IN: riga di pulsanti con le categorie, già scelta se il prodotto è conosciuto. **Facoltativa**.
+- IN: riga di pulsanti con le categorie, già scelta se il prodotto è conosciuto. **Facoltativa**: toccando di nuovo quella scelta la si toglie. La categoria si manda allo script solo se è stata letta dal foglio o scelta a mano (così un errore di rete non cancella quella salvata).
 - Modifica: la categoria si cambia dalla schermata Modifica.
-- LISTA divisa in **sezioni con il titolo della categoria** (opzione A), nell'ordine della scheda `Categorie`; dentro ogni sezione ordine per scadenza; sezioni vuote nascoste; i prodotti senza categoria in fondo in "Senza categoria".
+- LISTA divisa in **sezioni con il titolo della categoria** (opzione A), nell'ordine della scheda `Categorie`; dentro ogni sezione ordine per scadenza; sezioni vuote nascoste; i prodotti senza categoria in fondo in "Senza categoria". Accanto al titolo, il numero di pezzi della sezione. Se nessun prodotto ha una categoria, la lista è senza titoli. Una categoria tolta dal foglio ma ancora usata da qualche prodotto compare come sezione dopo le altre.
+- L'elenco delle categorie resta in memoria nel telefono (`ultimeCategorie`) insieme all'ultima lista.
 
 ### Impostazioni
 - Si aprono con ⚙️ in alto a destra (o toccando l'avviso giallo "Google Sheet non collegato").
@@ -122,9 +123,9 @@ Il foglio si può aprire e modificare anche a mano.
   - campo di testo per scrivere o "scansionare" (Scansiona testo di iOS) la data stampata. Il riconoscimento è già pronto e collaudato in `date.js` (funzione `Data.interpreta`).
 
 ## Dove siamo (per riprendere)
-- Ultima versione pubblicata: **16**. Script Google: **versione 3** nel repository (l'utente deve installarla; prima aveva la 2).
+- Ultima versione pubblicata: **17**. Script Google: **versione 3** (installata dall'utente).
 - Tappe 0–7 completate e provate sull'iPhone ("abbiamo aggiunto tutta la dispensa, funziona molto bene").
-- Tappa 9 (modifica toccando la riga) pubblicata, da provare. Poi tappa 10 (categorie): lo script versione 3 la supporta già.
+- Tappa 9 (modifica) provata e funzionante. Tappa 10 (categorie) pubblicata, da provare.
 
 ## Tappe
 | # | Tappa | Stato |
@@ -138,8 +139,8 @@ Il foglio si può aprire e modificare anche a mano.
 | 6 | Nome da Open Food Facts + memoria nomi (+ codice scritto a mano) | fatto |
 | 7 | Rifiniture: icona, schermata Home, "Versione N" e "Opzioni fotocamera" spostati in Impostazioni | fatto |
 | 8 | ~~Avvisi email di scadenza~~ | annullata: l'utente non la vuole |
-| 9 | Modifica di un prodotto toccando la riga (nome, scadenza, quantità, Togli) + script versione 3 | da provare su iPhone |
-| 10 | Categorie (scheda `Categorie`, pulsanti in IN e Modifica, lista divisa in sezioni) | da fare |
+| 9 | Modifica di un prodotto toccando la riga (nome, scadenza, quantità, Togli) + script versione 3 | fatto |
+| 10 | Categorie (scheda `Categorie`, pulsanti in IN e Modifica, lista divisa in sezioni) | da provare su iPhone |
 
 ## Note tecniche
 - Lettura codici a barre: libreria **zxing-wasm** 3.1.6 (licenza MIT), salvata in `lib/` (file `.js` + motore `.wasm`). Formati letti: EAN-13, EAN-8, UPC-A, UPC-E (i codici dei prodotti al supermercato).

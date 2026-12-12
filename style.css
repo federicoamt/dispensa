@@ -409,6 +409,43 @@ button.link {
   border-radius: 10px;
 }
 
+/* Titoli delle sezioni (categorie) */
+.sezione {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 18px 2px 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--verde-testo);
+}
+.sezione:first-child { margin-top: 4px; }
+.sezione-numero { font-weight: 600; color: var(--grigio); letter-spacing: 0; }
+
+/* Pulsanti delle categorie (IN e Modifica) */
+.categorie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button.categoria {
+  padding: 10px 14px;
+  font-size: 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--bordo);
+  background: var(--carta);
+  color: var(--testo);
+}
+button.categoria.scelta {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+  font-weight: 600;
+}
+.facoltativo { font-weight: 400; color: var(--grigio); }
+
 /* Le righe si toccano per modificarle */
 .prodotto { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .prodotto:active { opacity: 0.6; }
