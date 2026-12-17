@@ -90,7 +90,8 @@ label.campo {
 }
 
 input[type="url"],
-input[type="text"] {
+input[type="text"],
+input[type="search"] {
   width: 100%;
   padding: 14px 12px;
   margin-bottom: 4px;
@@ -408,6 +409,33 @@ button.link {
   border-left: 6px solid var(--bordo);
   border-radius: 10px;
 }
+
+/* ---------- Ricerca ---------- */
+.lista-pulsanti { display: flex; gap: 4px; }
+.barra-ricerca {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.barra-ricerca input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.chiudi-ricerca {
+  flex: 0 0 auto;
+  width: 48px;
+  font-size: 1.2rem;
+  border-radius: 10px;
+  border: 1px solid var(--bordo);
+  background: var(--carta);
+  color: var(--testo);
+}
+/* Mentre si scrive nella ricerca la barra in basso sparisce (la tastiera la spingerebbe sopra la lista) */
+body.cerco .barra-azioni { display: none; }
+body.cerco.con-barra { padding-bottom: 16px; }
 
 /* Titoli delle sezioni (categorie) */
 .sezione {

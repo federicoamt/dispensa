@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Dispensa">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <header>
@@ -33,8 +33,17 @@
       <!-- Lista dei prodotti in dispensa -->
       <div class="lista-testata">
         <p id="lista-titolo" class="etichetta">In dispensa</p>
-        <button id="btn-aggiorna" type="button" class="link">↻ Aggiorna</button>
+        <div class="lista-pulsanti">
+          <button id="btn-cerca" type="button" class="link" aria-label="Cerca un prodotto">🔍 Cerca</button>
+          <button id="btn-aggiorna" type="button" class="link">↻ Aggiorna</button>
+        </div>
       </div>
+      <!-- Ricerca: filtra la lista mentre si scrive -->
+      <form id="barra-ricerca" class="barra-ricerca" role="search" hidden autocomplete="off" novalidate>
+        <input id="campo-ricerca" type="search" enterkeyhint="search" placeholder="Cerca, es. pasta"
+               autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Cerca un prodotto">
+        <button id="btn-chiudi-ricerca" type="button" class="chiudi-ricerca" aria-label="Chiudi la ricerca">✕</button>
+      </form>
       <p id="lista-riepilogo" class="riepilogo"></p>
       <ul id="lista-prodotti" class="prodotti"></ul>
       <p id="lista-stato" class="nota centrata"></p>
@@ -170,7 +179,7 @@
     </details>
 
     <!-- Versione dell'app (utile per controllare di avere l'ultima) -->
-    <p class="versione">Versione 17</p>
+    <p class="versione">Versione 18</p>
   </main>
 
   <!-- ===== Selettore della data (giorno → mese → anno) ===== -->
@@ -219,18 +228,18 @@
   </script>
 
   <!-- Lettore di codici a barre gratuito (zxing-wasm, licenza MIT).
-       Il "?v=17" obbliga il telefono a scaricare la versione nuova invece di usare quella in memoria. -->
-  <script src="lib/zxing-reader.js?v=17"></script>
-  <script src="date.js?v=17"></script>
-  <script src="scanner.js?v=17"></script>
-  <script src="selettore-data.js?v=17"></script>
-  <script src="finestra.js?v=17"></script>
+       Il "?v=18" obbliga il telefono a scaricare la versione nuova invece di usare quella in memoria. -->
+  <script src="lib/zxing-reader.js?v=18"></script>
+  <script src="date.js?v=18"></script>
+  <script src="scanner.js?v=18"></script>
+  <script src="selettore-data.js?v=18"></script>
+  <script src="finestra.js?v=18"></script>
   <!-- Collegamento al Google Sheet e schermata Impostazioni -->
-  <script src="impostazioni.js?v=17"></script>
+  <script src="impostazioni.js?v=18"></script>
   <!-- Lista dei prodotti -->
-  <script src="lista.js?v=17"></script>
+  <script src="lista.js?v=18"></script>
   <!-- Nomi dei prodotti da Open Food Facts -->
-  <script src="openfoodfacts.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="openfoodfacts.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 </html>

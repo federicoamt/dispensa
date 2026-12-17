@@ -20,6 +20,8 @@ const Lista = (() => {
   let inCaricamento = false;
   let ultimi = []; // gli ultimi prodotti mostrati (servono a OUT)
   let categorie = []; // elenco delle categorie (scheda "Categorie" del foglio)
+  let filtro = '';    // testo della ricerca (🔍): mostra solo i prodotti che lo contengono nel nome
+  let statoDaRicerca = false;
 
   /** 'scaduto' | 'arancione' | 'giallo' | '' */
   function livello(giorni) {
@@ -70,11 +72,35 @@ const Lista = (() => {
   }
 
   /** Disegna la lista. "nuoveCategorie" arriva dallo script (se manca resta l'elenco già noto). */
+  /** Minuscolo e senza accenti: "Caffè" e "caffe" diventano uguali. */
+  function semplifica(testo) {
+    return String(testo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  /** Vero se il nome contiene tutte le parole cercate (in qualsiasi ordine). */
+  function corrisponde(nome, parole) {
+    const n = semplifica(nome);
+    return parole.every((parola) => n.indexOf(parola) !== -1);
+  }
+
+  /** Imposta il testo della ricerca e ridisegna la lista. */
+  function cerca(testo) {
+    filtro = testo;
+    disegna();
+  }
+
   function mostra(prodotti, nuoveCategorie) {
     ultimi = prodotti;
     if (Array.isArray(nuoveCategorie)) categorie = nuoveCategorie;
     salvaInMemoria(prodotti);
-    const gruppi = raggruppa(prodotti);
+    disegna();
+  }
+
+  function disegna() {
+    const prodotti = ultimi;
+    const parole = semplifica(filtro).split(/\s+/).filter(Boolean);
+    const cercando = parole.length > 0;
+    const gruppi = raggruppa(cercando ? prodotti.filter((p) => corrisponde(p.nome, parole)) : prodotti);
     elLista.innerHTML = '';
 
     // Titoli delle sezioni solo se almeno un prodotto ha una categoria
@@ -134,7 +160,13 @@ const Lista = (() => {
     }
 
     const totale = prodotti.length;
-    elTitolo.textContent = 'In dispensa' + (totale ? ' · ' + (totale === 1 ? '1 pezzo' : totale + ' pezzi') : '');
+    const pezzi = (n) => (n === 1 ? '1 pezzo' : n + ' pezzi');
+    if (cercando) {
+      const trovati = gruppi.reduce((n, g) => n + g.pezzi, 0);
+      elTitolo.textContent = trovati ? 'Trovati · ' + pezzi(trovati) : 'Trovati · nessuno';
+    } else {
+      elTitolo.textContent = 'In dispensa' + (totale ? ' · ' + pezzi(totale) : '');
+    }
 
     const parti = [];
     if (conteggi.scaduto) parti.push('🔴 ' + conteggi.scaduto + (conteggi.scaduto === 1 ? ' scaduto' : ' scaduti'));
@@ -148,7 +180,13 @@ const Lista = (() => {
     }
     elRiepilogo.hidden = parti.length === 0;
 
-    if (!totale) stato('La dispensa è vuota. Aggiungi il primo prodotto con + Aggiungi');
+    if (statoDaRicerca) { stato(''); statoDaRicerca = false; }
+    if (!totale) {
+      stato('La dispensa è vuota. Aggiungi il primo prodotto con + Aggiungi');
+    } else if (cercando && !gruppi.length) {
+      stato('Nessun prodotto contiene "' + filtro.trim() + '".');
+      statoDaRicerca = true;
+    }
   }
 
   function stato(testo, errore = false) {
@@ -199,6 +237,34 @@ const Lista = (() => {
   }
 
   btnAggiorna.addEventListener('click', carica);
+
+  // ---------- Ricerca (🔍) ----------
+  const btnCerca = document.getElementById('btn-cerca');
+  const barraRicerca = document.getElementById('barra-ricerca');
+  const campoRicerca = document.getElementById('campo-ricerca');
+
+  function apriRicerca() {
+    barraRicerca.hidden = false;
+    btnCerca.hidden = true;
+    campoRicerca.focus(); // apre la tastiera (deve succedere subito dopo il tocco)
+  }
+
+  function chiudiRicerca() {
+    campoRicerca.value = '';
+    campoRicerca.blur();
+    barraRicerca.hidden = true;
+    btnCerca.hidden = false;
+    cerca('');
+  }
+
+  btnCerca.addEventListener('click', apriRicerca);
+  document.getElementById('btn-chiudi-ricerca').addEventListener('click', chiudiRicerca);
+  campoRicerca.addEventListener('input', () => cerca(campoRicerca.value));
+  // Tasto "Cerca" della tastiera: chiude la tastiera e lascia la lista filtrata
+  barraRicerca.addEventListener('submit', (e) => { e.preventDefault(); campoRicerca.blur(); });
+  // Mentre si scrive, la barra in basso si nasconde per non coprire i risultati
+  campoRicerca.addEventListener('focus', () => document.body.classList.add('cerco'));
+  campoRicerca.addEventListener('blur', () => document.body.classList.remove('cerco'));
 
   return { carica, mostra, mostraDallaMemoria, livello, raggruppa, prodotti: () => ultimi, categorie: () => categorie };
 })();

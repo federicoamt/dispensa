@@ -66,6 +66,12 @@ Nei riquadri: ← torna al passo precedente, ✕ o tocco sullo sfondo chiude.
 - LISTA divisa in **sezioni con il titolo della categoria** (opzione A), nell'ordine della scheda `Categorie`; dentro ogni sezione ordine per scadenza; sezioni vuote nascoste; i prodotti senza categoria in fondo in "Senza categoria". Accanto al titolo, il numero di pezzi della sezione. Se nessun prodotto ha una categoria, la lista è senza titoli. Una categoria tolta dal foglio ma ancora usata da qualche prodotto compare come sezione dopo le altre.
 - L'elenco delle categorie resta in memoria nel telefono (`ultimeCategorie`) insieme all'ultima lista.
 
+### RICERCA (tappa 11)
+- Pulsante "🔍 Cerca" accanto a "↻ Aggiorna": apre un campo di ricerca e la tastiera.
+- La lista si filtra mentre si scrive: restano i prodotti che hanno nel **nome** tutte le parole scritte, in qualsiasi ordine, senza badare a maiuscole e accenti ("caffe" trova "Caffè"). Restano sezioni, colori e conteggi (titolo "Trovati · N pezzi"; se non trova nulla lo dice).
+- Il filtro resta attivo anche dopo un aggiornamento della lista o una modifica; "✕" lo toglie e chiude la ricerca.
+- Mentre si scrive, la barra in basso (Aggiungi/Togli) si nasconde per non coprire i risultati; il tasto "Cerca" della tastiera chiude la tastiera e la fa ricomparire.
+
 ### Impostazioni
 - Si aprono con ⚙️ in alto a destra (o toccando l'avviso giallo "Google Sheet non collegato").
 - Campi: indirizzo (URL) dello script Google e chiave segreta.
@@ -123,9 +129,9 @@ Il foglio si può aprire e modificare anche a mano.
   - campo di testo per scrivere o "scansionare" (Scansiona testo di iOS) la data stampata. Il riconoscimento è già pronto e collaudato in `date.js` (funzione `Data.interpreta`).
 
 ## Dove siamo (per riprendere)
-- Ultima versione pubblicata: **17**. Script Google: **versione 4** (installata dall'utente; ha risolto 2 prodotti mostrati "Senza categoria" pur avendola nel foglio).
+- Ultima versione pubblicata: **18**. Script Google: **versione 4** (installata dall'utente; ha risolto 2 prodotti mostrati "Senza categoria" pur avendola nel foglio).
 - Tappe 0–7 completate e provate sull'iPhone ("abbiamo aggiunto tutta la dispensa, funziona molto bene").
-- Tappe 9 (modifica) e 10 (categorie) provate e funzionanti. Nuove richieste: da discutere con l'utente.
+- Tappe 9 (modifica) e 10 (categorie) provate e funzionanti. Tappa 11 (ricerca) pubblicata, da provare.
 
 ## Tappe
 | # | Tappa | Stato |
@@ -141,6 +147,7 @@ Il foglio si può aprire e modificare anche a mano.
 | 8 | ~~Avvisi email di scadenza~~ | annullata: l'utente non la vuole |
 | 9 | Modifica di un prodotto toccando la riga (nome, scadenza, quantità, Togli) + script versione 3 | fatto |
 | 10 | Categorie (scheda `Categorie`, pulsanti in IN e Modifica, lista divisa in sezioni) | fatto |
+| 11 | Ricerca 🔍 che filtra la lista per nome | da provare su iPhone |
 
 ## Note tecniche
 - Lettura codici a barre: libreria **zxing-wasm** 3.1.6 (licenza MIT), salvata in `lib/` (file `.js` + motore `.wasm`). Formati letti: EAN-13, EAN-8, UPC-A, UPC-E (i codici dei prodotti al supermercato).
